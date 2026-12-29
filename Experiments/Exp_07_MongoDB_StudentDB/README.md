@@ -27,4 +27,18 @@ $env:MONGO_URI="your-mongodb-connection-string"
 npm start
 ```
 
-The script creates the `students` collection if it does not already exist. It is safe to run again without recreating an existing collection.
+The script creates the `students` collection if it does not already exist using a `$jsonSchema` validator (`validationLevel: "moderate"`, requiring `name` and `rollNo`) and ensures a sparse unique index (`idx_students_rollNo_unique`) on `rollNo`. It is safe to run again without recreating an existing collection.
+
+## Environment Variables
+
+Copy `.env.example` to `.env` (or export variables directly):
+
+- `MONGO_URI` (default: `mongodb://127.0.0.1:27017`)
+- `DB_NAME` (default: `studentDB`)
+- `COLLECTION_NAME` (default: `students`)
+
+## Verification Notes
+
+- `npm test` ran directly on Node.js v24.14.1 and passed (`3/3`), verifying `resolveDbConfig()` and `STUDENT_VALIDATOR`.
+- Syntax checked with `node --check`.
+- Live MongoDB connection was **not** executed in this environment because `mongod` is not installed locally.
