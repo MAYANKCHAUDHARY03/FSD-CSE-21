@@ -36,6 +36,25 @@ app.get("/students", async (req, res) => {
   }
 });
 
+app.get("/students/stats", async (req, res) => {
+  try {
+    const byBranch = await Student.aggregate([
+      { $group: { _id: "$branch", count: { $sum: 1 } } },
+      { $sort: { _id: 1 } }
+    ]);
+    const total = byBranch.reduce((sum, item) => sum + item.count, 0);
+    res.json({
+      success: true,
+      data: {
+        total,
+        byBranch: byBranch.map(({ _id, count }) => ({ branch: _id, count }))
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 app.post("/students", async (req, res) => {
   try {
     const { name, rollNo, age, branch } = req.body || {};
