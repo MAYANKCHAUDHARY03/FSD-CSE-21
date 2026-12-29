@@ -7,6 +7,9 @@ services:
       - "${MONGO_PORT:-27018}:27017"
     volumes:
       - exp11_mongo_data:/data/db
+    networks:
+      - exp11_net
+    mem_limit: 512m
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
@@ -26,6 +29,13 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+    networks:
+      - exp11_net
+    mem_limit: 256m
+
+networks:
+  exp11_net:
+    driver: bridge
 
 volumes:
   exp11_mongo_data:
