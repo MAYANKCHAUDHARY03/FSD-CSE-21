@@ -4,8 +4,8 @@ Demonstrates idempotent insert, query, `$set` update, delete, and `$group` branc
 
 ## Files
 
-- `data.js` — Shared seed dataset (`INITIAL_STUDENTS`) and pure helpers (`filterOlderThan`, `summarizeByBranch`).
-- `index.js` — Node.js MongoDB driver script (tags records with `source: "exp8"`, runs CRUD + branch aggregation).
+- `data.js` — Shared seed dataset (`INITIAL_STUDENTS`) and pure helpers (`filterOlderThan`, `filterByAgeRange`, `buildUpdatePayload`, `summarizeByBranch`).
+- `index.js` — Node.js MongoDB driver script (tags records with `source: "exp8"`, runs CRUD + branch aggregation, and prints a local `summarizeByBranch` cross-check).
 - `mongosh_commands.js` — Equivalent `mongosh` script (tags records with `source: "exp8_mongosh"`, safe to re-run).
 
 ## Run & Test
