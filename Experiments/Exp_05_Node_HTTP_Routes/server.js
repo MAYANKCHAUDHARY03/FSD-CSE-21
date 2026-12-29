@@ -140,6 +140,12 @@ function createServer(seedItems = INITIAL_ITEMS) {
           return sendJson(res, 404, { success: false, message: "Item not found" });
         }
         const body = await readRequestBody(req);
+        if (body.title === undefined && body.completed === undefined) {
+          return sendJson(res, 400, {
+            success: false,
+            message: "Provide at least one updatable field ('title' or 'completed')"
+          });
+        }
         if (method === "PUT" && (typeof body.title !== "string" || !body.title.trim())) {
           return sendJson(res, 400, {
             success: false,
