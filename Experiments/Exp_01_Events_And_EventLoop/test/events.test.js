@@ -24,6 +24,9 @@ test("GreeterEmitter emits greet, tracks stats, and handles invalid input", () =
 
   assert.throws(() => emitter.exit("bad code", 1.5), TypeError);
   assert.deepEqual(emitter.getStats(), { greet: 1, exit: 0, error: 1 });
+  const exitPayload = emitter.exit("done");
+  assert.equal(exitPayload.totalGreetings, 1);
+  assert.deepEqual(emitter.resetStats(), { greet: 0, exit: 0, error: 0 });
 });
 
 test("GreeterEmitter throws on invalid name when no error listener is attached", () => {
@@ -70,17 +73,24 @@ test("VirtualDOMElement supports bubbling, stopPropagation, preventDefault, once
   const submitEvt = button.dispatchEvent("submit");
   assert.equal(submitEvt.defaultPrevented, true);
   assert.equal(formSubmitted, false);
+
+  assert.equal(button.listenerCount("submit"), 1);
+  button.removeAllListeners("submit");
+  assert.equal(button.listenerCount("submit"), 0);
 });
 
 test("Event loop visualization satisfies phase ordering invariants", async () => {
   // Run from a fresh Check-phase macrotask so Node drains nextTick before Promises
   // (inside an active Promise microtask queue, chained Promise.then callbacks flush first)
-  const { trace, checks } = await new Promise((resolve, reject) => {
+  const { trace, checks, summary } = await new Promise((resolve, reject) => {
     setImmediate(() => {
       runEventLoopVisualization({ silent: true }).then(resolve, reject);
     });
   });
   assert.equal(trace.length, 10);
+  assert.equal(summary.totalSteps, 10);
+  assert.equal(typeof summary.totalDurationMs, "number");
+  assert.equal(summary.phaseCounts.Sync, 2);
   assert.equal(checks.syncBeforeNextTick, true);
   assert.equal(checks.nextTickBeforePromise, true);
   assert.equal(checks.ioNextTickBeforeCheck, true);
