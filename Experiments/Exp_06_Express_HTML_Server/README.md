@@ -13,8 +13,8 @@ Create an Express.js server that uses Node.js' `fs` module to read and serve sep
 
 ## Architecture
 
-- **`pageLoader.js`** — Resolves HTML files safely inside `pages/` (blocks traversal), uses `fs.promises.readFile()`, and supports optional in-memory caching (`useCache: true` when `NODE_ENV=production`).
-- **`server.js`** — Exposes `createApp()`, sets `X-Content-Type-Options: nosniff`, and guards `app.listen()` with `require.main === module`.
+- **`pageLoader.js`** — Resolves HTML files safely inside `pages/` (blocks traversal), uses `fs.promises.readFile()`, generates SHA-256 `ETag` values (`computeEtag`), lists HTML pages (`listAvailablePages`), and supports optional in-memory caching (`useCache: true` when `NODE_ENV=production`).
+- **`server.js`** — Exposes `createApp()`, sets `X-Content-Type-Options: nosniff` and `ETag`, returns `304 Not Modified` on matching `If-None-Match`, and guards `app.listen()` with `require.main === module`.
 - **`pages/*.html`** — Semantic HTML5 landmarks (`<header>`, `<main>`, `<footer>`) with `aria-current="page"` navigation.
 
 ## Run & Test
