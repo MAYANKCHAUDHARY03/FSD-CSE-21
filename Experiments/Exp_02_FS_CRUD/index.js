@@ -87,6 +87,48 @@ async function deleteFile(filePath, { baseDir = DATA_DIR, silent = false } = {})
   }
 }
 
+// METADATA & DIRECTORY HELPERS
+async function getFileInfo(filePath, { baseDir = DATA_DIR } = {}) {
+  const safePath = resolveSafePath(filePath, baseDir);
+  const stats = await fs.stat(safePath);
+  return {
+    name: path.basename(safePath),
+    sizeBytes: stats.size,
+    isFile: stats.isFile(),
+    modifiedAt: stats.mtime.toISOString()
+  };
+}
+
+async function listFiles(dirPath = DATA_DIR, { baseDir = DATA_DIR } = {}) {
+  const safeDir = resolveSafePath(dirPath, baseDir);
+  await ensureDir(safeDir);
+  const entries = await fs.readdir(safeDir);
+  return entries.sort();
+}
+
+async function copyFile(sourcePath, destinationPath, { baseDir = DATA_DIR } = {}) {
+  const safeSource = resolveSafePath(sourcePath, baseDir);
+  const safeDest = resolveSafePath(destinationPath, baseDir);
+  await ensureDir(path.dirname(safeDest));
+  await fs.copyFile(safeSource, safeDest);
+  return safeDest;
+}
+
+// JSON HELPERS
+async function writeJsonFile(filePath, data, { baseDir = DATA_DIR, silent = true } = {}) {
+  const serialized = `${JSON.stringify(data, null, 2)}\n`;
+  return createFile(filePath, serialized, { baseDir, silent });
+}
+
+async function readJsonFile(filePath, { baseDir = DATA_DIR, silent = true } = {}) {
+  const raw = await readFile(filePath, { baseDir, silent });
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`Invalid JSON in ${path.basename(filePath)}: ${err.message}`);
+  }
+}
+
 async function runCrudDemo() {
   const sampleTxt = path.join(DATA_DIR, "experiment2.txt");
   const tempTxt = path.join(DATA_DIR, "temp_record.txt");
@@ -131,5 +173,10 @@ module.exports = {
   readFile,
   appendToFile,
   replaceFileContent,
-  deleteFile
+  deleteFile,
+  getFileInfo,
+  listFiles,
+  copyFile,
+  writeJsonFile,
+  readJsonFile
 };
