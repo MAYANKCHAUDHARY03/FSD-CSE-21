@@ -21,10 +21,11 @@
 ## Container Hardening & API Endpoints
 
 - `Dockerfile` uses `npm ci --omit=dev`, runs as the non-root `node` user, and defines a `HEALTHCHECK` against `/health`.
-- `docker-compose.yml` configures a MongoDB `healthcheck`, `depends_on: mongo (service_healthy)`, and `restart: unless-stopped`.
+- `docker-compose.yml` configures a MongoDB `healthcheck`, `depends_on: mongo (service_healthy)`, an isolated `exp11_net` bridge network, memory limits (`512m` Mongo, `256m` app), and `restart: unless-stopped`.
 - Endpoints:
   - `GET /health` (`200` connected, `503` degraded/disconnected)
   - `GET /students`
+  - `GET /students/stats` (total and counts grouped by branch)
   - `POST /students`
   - `DELETE /students/:id`
 
