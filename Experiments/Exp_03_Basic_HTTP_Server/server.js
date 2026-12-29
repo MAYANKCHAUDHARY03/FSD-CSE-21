@@ -3,7 +3,10 @@ const http = require("http");
 const PORT = Number(process.env.PORT) || 3003;
 
 function createServer({ logRequests = false } = {}) {
+  let requestCount = 0;
+
   return http.createServer((req, res) => {
+    requestCount += 1;
     const startTime = Date.now();
     res.setHeader("X-Powered-By", "Node.js HTTP Module");
     res.setHeader("X-Experiment", "Experiment-3");
@@ -44,6 +47,20 @@ function createServer({ logRequests = false } = {}) {
           status: "ok",
           uptimeSeconds: Number(process.uptime().toFixed(2)),
           timestamp: new Date().toISOString()
+        })
+      );
+      return;
+    }
+
+    if (pathname === "/status") {
+      sendResponse(
+        200,
+        "application/json; charset=utf-8",
+        JSON.stringify({
+          status: "ok",
+          requestsServed: requestCount,
+          nodeVersion: process.version,
+          uptimeSeconds: Number(process.uptime().toFixed(2))
         })
       );
       return;
