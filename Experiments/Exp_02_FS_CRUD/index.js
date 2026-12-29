@@ -3,39 +3,88 @@ const path = require("path");
 
 const DATA_DIR = path.join(__dirname, "data");
 
+function assertContentString(content) {
+  if (typeof content !== "string") {
+    throw new TypeError("File content must be a string");
+  }
+}
+
+function resolveSafePath(targetPath, baseDir = DATA_DIR) {
+  if (typeof targetPath !== "string" || !targetPath.trim()) {
+    throw new TypeError("File path must be a non-empty string");
+  }
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.isAbsolute(targetPath)
+    ? path.resolve(targetPath)
+    : path.resolve(resolvedBase, targetPath);
+
+  if (
+    resolvedTarget !== resolvedBase &&
+    !resolvedTarget.startsWith(resolvedBase + path.sep)
+  ) {
+    throw new Error(`Path traversal denied: ${targetPath}`);
+  }
+  return resolvedTarget;
+}
+
 async function ensureDir(dirPath) {
   await fs.mkdir(dirPath, { recursive: true });
 }
 
 // CREATE
-async function createFile(filePath, content) {
-  await ensureDir(path.dirname(filePath));
-  await fs.writeFile(filePath, content, "utf8");
-  console.log(`[CREATE] Created file: ${path.basename(filePath)}`);
+async function createFile(filePath, content, { baseDir = DATA_DIR, silent = false } = {}) {
+  assertContentString(content);
+  const safePath = resolveSafePath(filePath, baseDir);
+  await ensureDir(path.dirname(safePath));
+  await fs.writeFile(safePath, content, "utf8");
+  if (!silent) console.log(`[CREATE] Created file: ${path.basename(safePath)}`);
+  return safePath;
 }
 
 // READ
-async function readFile(filePath) {
-  const data = await fs.readFile(filePath, "utf8");
-  console.log(`[READ] Contents of ${path.basename(filePath)}:\n${data}`);
-  return data;
+async function readFile(filePath, { baseDir = DATA_DIR, silent = false } = {}) {
+  const safePath = resolveSafePath(filePath, baseDir);
+  try {
+    const data = await fs.readFile(safePath, "utf8");
+    if (!silent) console.log(`[READ] Contents of ${path.basename(safePath)}:\n${data}`);
+    return data;
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      throw new Error(`File not found: ${path.basename(safePath)}`);
+    }
+    throw err;
+  }
 }
 
 // UPDATE (append or overwrite)
-async function appendToFile(filePath, extraContent) {
-  await fs.appendFile(filePath, extraContent, "utf8");
-  console.log(`[UPDATE - Append] Appended content to ${path.basename(filePath)}`);
+async function appendToFile(filePath, extraContent, { baseDir = DATA_DIR, silent = false } = {}) {
+  assertContentString(extraContent);
+  const safePath = resolveSafePath(filePath, baseDir);
+  await fs.appendFile(safePath, extraContent, "utf8");
+  if (!silent) console.log(`[UPDATE - Append] Appended content to ${path.basename(safePath)}`);
 }
 
-async function replaceFileContent(filePath, newContent) {
-  await fs.writeFile(filePath, newContent, "utf8");
-  console.log(`[UPDATE - Replace] Updated ${path.basename(filePath)}`);
+async function replaceFileContent(filePath, newContent, { baseDir = DATA_DIR, silent = false } = {}) {
+  assertContentString(newContent);
+  const safePath = resolveSafePath(filePath, baseDir);
+  await ensureDir(path.dirname(safePath));
+  await fs.writeFile(safePath, newContent, "utf8");
+  if (!silent) console.log(`[UPDATE - Replace] Updated ${path.basename(safePath)}`);
 }
 
 // DELETE
-async function deleteFile(filePath) {
-  await fs.unlink(filePath);
-  console.log(`[DELETE] Deleted file: ${path.basename(filePath)}`);
+async function deleteFile(filePath, { baseDir = DATA_DIR, silent = false } = {}) {
+  const safePath = resolveSafePath(filePath, baseDir);
+  try {
+    await fs.unlink(safePath);
+    if (!silent) console.log(`[DELETE] Deleted file: ${path.basename(safePath)}`);
+    return true;
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      return false;
+    }
+    throw err;
+  }
 }
 
 async function runCrudDemo() {
@@ -76,6 +125,8 @@ if (require.main === module) {
 }
 
 module.exports = {
+  DATA_DIR,
+  resolveSafePath,
   createFile,
   readFile,
   appendToFile,
