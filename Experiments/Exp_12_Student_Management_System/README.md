@@ -51,10 +51,13 @@ docker compose up --build
   - `PUT /api/students/:id`
   - `DELETE /api/students/:id`
 - `backend/utils/query.js` escapes regex metacharacters (`escapeRegex`) to prevent regex injection/errors on `?search=` and allowlists write fields (`pickSmsStudentFields`).
+- `frontend/src/utils/validateForm.js` validates `name`, `rollNo`, `email`, `age` (`15–100`), and `semester` (`1–8`) before submitting requests from `App.jsx`.
+- `.dockerignore` excludes local `.env*` files, `node_modules`, test suites, and documentation from Docker build contexts.
 - `Dockerfile` uses `npm ci`, runs as the non-root `node` user, and includes a `HEALTHCHECK`; `docker-compose.yml` waits for a healthy MongoDB container before starting `sms-app`.
 
 ## Verification Notes
 
 - `cd backend && npm test` ran directly on Node.js v24.14.1 and passed (`3/3`), verifying regex escaping, allowlisting, and filter construction.
+- `cd frontend && npm test` ran directly on Node.js v24.14.1 and passed (`2/2`), verifying client-side form validation rules.
 - Syntax checked with `node --check` on `backend/models/Student.js`, `backend/utils/query.js`, and `backend/server.js`.
 - Live MongoDB, React Vite build, and Docker runtime were **not** executed in this environment because `mongod`, `docker`, and `node_modules` are not present locally.
