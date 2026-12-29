@@ -14,6 +14,8 @@ const {
   getFileInfo,
   listFiles,
   copyFile,
+  exists,
+  renameFile,
   writeJsonFile,
   readJsonFile
 } = require("../index");
@@ -43,6 +45,12 @@ test("FS CRUD lifecycle works inside isolated directory", async (t) => {
 
   const entries = await listFiles(tmpDir, { baseDir: tmpDir });
   assert.deepEqual(entries, ["backup", "notes.txt"]);
+
+  assert.equal(await exists("notes.txt", { baseDir: tmpDir }), true);
+  await assert.rejects(() => readFile("backup", opts), /Cannot read directory/);
+  await renameFile("backup/notes_copy.txt", "backup/renamed.txt", { baseDir: tmpDir });
+  assert.equal(await exists("backup/notes_copy.txt", { baseDir: tmpDir }), false);
+  assert.equal(await exists("backup/renamed.txt", { baseDir: tmpDir }), true);
 
   assert.equal(await deleteFile("notes.txt", opts), true);
   assert.equal(await deleteFile("notes.txt", opts), false);
