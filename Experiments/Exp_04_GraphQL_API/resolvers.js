@@ -66,6 +66,9 @@ function createResolvers(seedStudents = INITIAL_STUDENTS) {
       return newStudent;
     },
     updateStudent: ({ id, name, branch, semester }) => {
+      if (name === undefined && branch === undefined && semester === undefined) {
+        throw new Error("Provide at least one field (name, branch, or semester) to update");
+      }
       const student = studentStore.find((s) => s.id === String(id));
       if (!student) return null;
       validateStudentInput({ name, branch, semester }, { partial: true });
