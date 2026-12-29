@@ -4,7 +4,8 @@
   "description": "Experiment 10: Clean Express + MongoDB project structured for GitHub",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test"
   },
   "keywords": ["express", "mongodb", "mongoose", "rest-api"],
   "author": "",
