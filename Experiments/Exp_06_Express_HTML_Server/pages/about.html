@@ -6,12 +6,19 @@
   <title>About | Experiment 6</title>
 </head>
 <body>
-  <h1>About Us</h1>
-  <p>This is the About page served as a separate HTML file.</p>
-  <nav>
-    <a href="/">Home</a> |
-    <a href="/about">About</a> |
-    <a href="/contact">Contact</a>
-  </nav>
+  <header>
+    <h1>About Us</h1>
+    <nav aria-label="Primary">
+      <a href="/">Home</a> |
+      <a href="/about" aria-current="page">About</a> |
+      <a href="/contact">Contact</a>
+    </nav>
+  </header>
+  <main>
+    <p>This is the About page served as a separate HTML file via <code>fs.promises.readFile()</code>.</p>
+  </main>
+  <footer>
+    <small>Experiment 6 &middot; Express HTML Server</small>
+  </footer>
 </body>
 </html>
