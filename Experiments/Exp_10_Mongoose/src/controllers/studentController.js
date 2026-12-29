@@ -3,15 +3,17 @@ const Student = require("../models/Student");
 const {
   pickAllowedFields,
   parsePagination,
-  buildStudentFilter
+  buildStudentFilter,
+  buildSortOption
 } = require("../utils/queryHelpers");
 
 exports.getStudents = async (req, res, next) => {
   try {
     const filter = buildStudentFilter(req.query);
+    const sort = buildSortOption(req.query);
     const { page, limit, skip } = parsePagination(req.query);
     const [students, total] = await Promise.all([
-      Student.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Student.find(filter).sort(sort).skip(skip).limit(limit),
       Student.countDocuments(filter)
     ]);
     res.status(200).json({
