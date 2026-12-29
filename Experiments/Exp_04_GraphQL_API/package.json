@@ -4,7 +4,8 @@
   "description": "Experiment 4: Basic GraphQL API using express-graphql",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "keywords": ["graphql", "express-graphql", "nodejs"],
   "author": "",
