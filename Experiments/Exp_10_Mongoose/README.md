@@ -38,13 +38,26 @@ npm start
 
 ## API Endpoints
 
-| Method | Endpoint        | Description            |
-| ------ | --------------- | ---------------------- |
-| GET    | `/health`       | Health check           |
-| GET    | `/students`     | Get all students       |
-| POST   | `/students`     | Create a new student   |
-| PUT    | `/students/:id` | Update a student by ID |
-| DELETE | `/students/:id` | Delete a student by ID |
+| Method | Endpoint        | Description                                               |
+| ------ | --------------- | --------------------------------------------------------- |
+| GET    | `/health`       | Health check                                              |
+| GET    | `/students`     | Get students (supports `?branch=CSE&page=1&limit=20`)     |
+| GET    | `/students/:id` | Get a single student by ID                                |
+| POST   | `/students`     | Create a new student (`409` on duplicate rollNo or email) |
+| PUT    | `/students/:id` | Update allowed student fields by ID                       |
+| DELETE | `/students/:id` | Delete a student by ID                                    |
+
+## Error Handling & Safety
+
+- Request bodies are filtered through `pickAllowedFields()` in `src/utils/queryHelpers.js`.
+- Centralized middleware in `src/app.js` maps `ValidationError` and `CastError` to `400`, duplicate key (`11000`) to `409`, and hides internal error messages when `NODE_ENV=production`.
+- Graceful shutdown closes the HTTP server and calls `disconnectDB()` on `SIGINT`/`SIGTERM`.
+
+## Verification Notes
+
+- `npm test` ran directly on Node.js v24.14.1 and passed (`3/3`), verifying `pickAllowedFields`, `parsePagination`, and `buildStudentFilter`.
+- Syntax checked with `node --check` on all source files under `src/`.
+- Live Express/MongoDB execution was **not** performed in this environment because `mongod` and `node_modules` are not present locally.
 
 ## Pushing to GitHub
 
