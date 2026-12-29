@@ -1,7 +1,18 @@
+const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
 
 const DEFAULT_PAGES_DIR = path.join(__dirname, "pages");
+
+function computeEtag(content) {
+  const hash = crypto.createHash("sha256").update(content, "utf8").digest("hex").slice(0, 16);
+  return `"${hash}"`;
+}
+
+async function listAvailablePages(pagesDirectory = DEFAULT_PAGES_DIR) {
+  const entries = await fs.readdir(pagesDirectory);
+  return entries.filter((name) => name.toLowerCase().endsWith(".html")).sort();
+}
 
 function resolvePagePath(fileName, pagesDirectory = DEFAULT_PAGES_DIR) {
   if (typeof fileName !== "string" || !fileName.trim()) {
@@ -40,5 +51,7 @@ function createPageLoader({ pagesDirectory = DEFAULT_PAGES_DIR, useCache = false
 module.exports = {
   DEFAULT_PAGES_DIR,
   resolvePagePath,
+  computeEtag,
+  listAvailablePages,
   createPageLoader
 };
