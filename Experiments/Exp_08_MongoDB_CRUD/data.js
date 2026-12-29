@@ -15,6 +15,33 @@ export function filterOlderThan(students, minAge) {
   return students.filter((student) => student.age > minAge);
 }
 
+export function filterByAgeRange(students, minAge, maxAge) {
+  if (
+    typeof minAge !== "number" ||
+    typeof maxAge !== "number" ||
+    Number.isNaN(minAge) ||
+    Number.isNaN(maxAge) ||
+    minAge > maxAge
+  ) {
+    throw new RangeError("Invalid age range bounds");
+  }
+  return students.filter((student) => student.age >= minAge && student.age <= maxAge);
+}
+
+export function buildUpdatePayload(fields = {}) {
+  const allowed = ["name", "age", "branch"];
+  const $set = {};
+  for (const key of allowed) {
+    if (fields[key] !== undefined) {
+      $set[key] = fields[key];
+    }
+  }
+  if (Object.keys($set).length === 0) {
+    throw new Error("Update payload must include at least one allowed field");
+  }
+  return { $set };
+}
+
 export function summarizeByBranch(students) {
   const summary = new Map();
   for (const student of students) {
