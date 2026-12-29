@@ -6,6 +6,13 @@ test("GraphQL resolvers handle CRUD, branch filtering, and count", () => {
   const r = createResolvers();
   assert.equal(r.studentCount(), 3);
   assert.equal(r.studentsByBranch({ branch: "cse" }).length, 2);
+  assert.equal(r.studentsBySemester({ semester: 3 }).length, 3);
+  assert.throws(() => r.studentsBySemester({ semester: 10 }), /semester/);
+  assert.deepEqual(r.branchStats(), [
+    { branch: "CSE", count: 2 },
+    { branch: "IT", count: 1 }
+  ]);
+  assert.throws(() => r.updateStudent({ id: "1" }), /at least one field/);
 
   const created = r.addStudent({ name: "  Meera  ", branch: "ece", semester: 4 });
   assert.equal(created.id, "4");
