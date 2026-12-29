@@ -36,15 +36,23 @@ class GreeterEmitter extends EventEmitter {
     }
 
     this._stats.exit += 1;
-    this.emit("exit", {
+    const payload = {
       reason: String(reason).trim() || "Session completed",
       code,
+      totalGreetings: this._stats.greet,
       timestamp: new Date().toISOString()
-    });
+    };
+    this.emit("exit", payload);
+    return payload;
   }
 
   getStats() {
     return { ...this._stats };
+  }
+
+  resetStats() {
+    this._stats = { greet: 0, exit: 0, error: 0 };
+    return this.getStats();
   }
 }
 
