@@ -91,12 +91,12 @@ Each experiment or project may have its own setup instructions in its folder-lev
 
 ## Author
 
-**Mohammad Zaid Khan**  
-**2500320100718**
+**Mayank Chaudhary**  
+**2500320100699**
 B.Tech – Computer Science and Engineering  
 ABES Engineering College
 
-- GitHub: [zaid786-collab](https://github.com/zaid786-collab)
+- GitHub: (https://github.com/MAYANKCHAUDHARY03/FSD-CSE-21.git)
 
 ---
 
