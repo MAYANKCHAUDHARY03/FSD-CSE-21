@@ -13,7 +13,14 @@ function createServer({ logRequests = false } = {}) {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "no-store");
 
-    const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    let url;
+    try {
+      url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    } catch {
+      res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ status: 400, error: "Malformed request URL" }));
+      return;
+    }
     const pathname = url.pathname;
     const method = req.method || "GET";
 
