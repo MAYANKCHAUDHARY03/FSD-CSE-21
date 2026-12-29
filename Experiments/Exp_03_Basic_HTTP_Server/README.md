@@ -9,7 +9,9 @@ A minimal HTTP server built directly with Node.js' core `http` module (`PORT` de
 | `GET` / `HEAD` | `/` or `/hello` | Returns plain-text `Hello World`. |
 | `GET` / `HEAD` | `/json` | Returns JSON payload including parsed `query` parameters. |
 | `GET` / `HEAD` | `/health` | Returns `{ status: "ok", uptimeSeconds, timestamp }`. |
+| `GET` / `HEAD` | `/status` | Returns `{ status: "ok", requestsServed, nodeVersion, uptimeSeconds }`. |
 | Any other method | `*` | Returns `405 Method Not Allowed` with `Allow: GET, HEAD`. |
+| Malformed URL/Host | `*` | Returns `400 Bad Request` JSON instead of throwing. |
 | `GET` / `HEAD` | Unknown route | Returns `404 Not Found`. |
 
 ## Security Headers
