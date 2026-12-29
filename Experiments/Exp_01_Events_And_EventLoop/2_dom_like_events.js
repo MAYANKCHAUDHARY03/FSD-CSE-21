@@ -45,6 +45,18 @@ class VirtualDOMElement {
     this._emitter.off(eventType, handler);
   }
 
+  removeAllListeners(eventType) {
+    if (eventType !== undefined) {
+      this._emitter.removeAllListeners(eventType);
+    } else {
+      this._emitter.removeAllListeners();
+    }
+  }
+
+  listenerCount(eventType) {
+    return this._emitter.listenerCount(eventType);
+  }
+
   dispatchEvent(eventType, detail = {}) {
     let propagationStopped = false;
     let defaultPrevented = false;
