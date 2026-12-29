@@ -1,6 +1,11 @@
 const express = require("express");
 const mongoose = require("mongoose");
-const { pickStudentFields, validateStudentPayload } = require("./validators");
+const {
+  pickStudentFields,
+  normalizeStudentFields,
+  validateStudentPayload,
+  formatValidationError
+} = require("./validators");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3009;
@@ -47,10 +52,10 @@ app.get("/health", (req, res) => {
 // POST /students - Add a new student
 app.post("/students", async (req, res) => {
   try {
-    const payload = pickStudentFields(req.body);
+    const payload = normalizeStudentFields(pickStudentFields(req.body));
     const errors = validateStudentPayload(payload);
     if (errors.length > 0) {
-      return res.status(400).json({ success: false, message: "Validation failed", errors });
+      return res.status(400).json(formatValidationError(errors));
     }
     const student = await Student.create(payload);
     return res.status(201).json({ success: true, data: student });
@@ -104,7 +109,7 @@ app.put("/students/:id", async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid student ID" });
     }
 
-    const payload = pickStudentFields(req.body);
+    const payload = normalizeStudentFields(pickStudentFields(req.body));
     if (Object.keys(payload).length === 0) {
       return res.status(400).json({
         success: false,
@@ -113,7 +118,7 @@ app.put("/students/:id", async (req, res) => {
     }
     const errors = validateStudentPayload(payload, { partial: true });
     if (errors.length > 0) {
-      return res.status(400).json({ success: false, message: "Validation failed", errors });
+      return res.status(400).json(formatValidationError(errors));
     }
 
     const updated = await Student.findByIdAndUpdate(id, payload, {
