@@ -43,19 +43,45 @@ const server = http.createServer(async (req, res) => {
   try {
     if (method === "GET" && pathname === "/") {
       return sendJson(res, 200, {
-        message: "Experiment 5: Node.js HTTP Routes (GET, POST, PUT, DELETE)",
+        message: "Experiment 5: Node.js HTTP Routes (GET, POST, PUT, PATCH, DELETE)",
         endpoints: [
-          "GET /items",
+          "GET /items?completed=true|false&search=...",
           "GET /items/:id",
           "POST /items",
           "PUT /items/:id",
+          "PATCH /items/:id",
           "DELETE /items/:id"
         ]
       });
     }
 
     if (method === "GET" && pathname === "/items") {
-      return sendJson(res, 200, { success: true, data: items });
+      let result = items;
+      const completedParam = url.searchParams.get("completed");
+      if (completedParam === "true" || completedParam === "false") {
+        const flag = completedParam === "true";
+        result = result.filter((item) => item.completed === flag);
+      } else if (completedParam !== null) {
+        return sendJson(res, 400, {
+          success: false,
+          message: "Query param 'completed' must be 'true' or 'false'"
+        });
+      }
+
+      const search = url.searchParams.get("search");
+      if (search && search.trim()) {
+        const needle = search.trim().toLowerCase();
+        result = result.filter((item) => item.title.toLowerCase().includes(needle));
+      }
+
+      return sendJson(res, 200, { success: true, count: result.length, data: result });
+    }
+
+    if (pathname.startsWith("/items/") && !/^\/items\/\d+$/.test(pathname)) {
+      return sendJson(res, 400, {
+        success: false,
+        message: "Item id must be a positive integer"
+      });
     }
 
     const itemMatch = pathname.match(/^\/items\/(\d+)$/);
@@ -70,13 +96,35 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { success: true, data: items[index] });
       }
 
-      if (method === "PUT") {
+      if (method === "PUT" || method === "PATCH") {
         if (index === -1) {
           return sendJson(res, 404, { success: false, message: "Item not found" });
         }
         const body = await readRequestBody(req);
-        if (body.title !== undefined) items[index].title = String(body.title).trim();
-        if (body.completed !== undefined) items[index].completed = Boolean(body.completed);
+        if (method === "PUT" && (typeof body.title !== "string" || !body.title.trim())) {
+          return sendJson(res, 400, {
+            success: false,
+            message: "Field 'title' (non-empty string) is required for PUT"
+          });
+        }
+        if (body.title !== undefined) {
+          if (typeof body.title !== "string" || !body.title.trim()) {
+            return sendJson(res, 400, {
+              success: false,
+              message: "Field 'title' must be a non-empty string"
+            });
+          }
+          items[index].title = body.title.trim();
+        }
+        if (body.completed !== undefined) {
+          if (typeof body.completed !== "boolean") {
+            return sendJson(res, 400, {
+              success: false,
+              message: "Field 'completed' must be a boolean"
+            });
+          }
+          items[index].completed = body.completed;
+        }
         return sendJson(res, 200, {
           success: true,
           message: "Item updated",
