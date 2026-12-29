@@ -2,9 +2,9 @@ import { MongoClient } from "mongodb";
 import { resolveDbConfig, STUDENT_VALIDATOR } from "./config.js";
 
 async function createStudentDatabase() {
-  const { uri, dbName, collectionName } = resolveDbConfig();
+  const { uri, dbName, collectionName, serverSelectionTimeoutMS } = resolveDbConfig();
   const client = new MongoClient(uri, {
-    serverSelectionTimeoutMS: 5000
+    serverSelectionTimeoutMS
   });
 
   try {
