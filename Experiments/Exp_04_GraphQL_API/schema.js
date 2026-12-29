@@ -8,10 +8,17 @@ const schema = buildSchema(`
     semester: Int!
   }
 
+  type BranchStat {
+    branch: String!
+    count: Int!
+  }
+
   type Query {
     hello: String!
     students: [Student!]!
     studentsByBranch(branch: String!): [Student!]!
+    studentsBySemester(semester: Int!): [Student!]!
+    branchStats: [BranchStat!]!
     studentCount: Int!
     student(id: ID!): Student
   }
