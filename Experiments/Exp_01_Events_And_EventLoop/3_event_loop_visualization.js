@@ -46,7 +46,12 @@ function runEventLoopVisualization({ silent = false } = {}) {
             indexOf("setImmediate() runs before setTimeout inside I/O") <
             indexOf("setTimeout(..., 0) runs after setImmediate")
         };
-        resolve({ trace, checks });
+        const phaseCounts = {};
+        for (const entry of trace) {
+          phaseCounts[entry.phase] = (phaseCounts[entry.phase] || 0) + 1;
+        }
+        const totalDurationMs = Number((performance.now() - start).toFixed(3));
+        resolve({ trace, checks, summary: { totalSteps: trace.length, totalDurationMs, phaseCounts } });
       }
     };
 
