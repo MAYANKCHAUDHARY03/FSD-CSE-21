@@ -1,25 +1,9 @@
 import { MongoClient } from "mongodb";
-
-const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017";
-const DB_NAME = process.env.DB_NAME || "studentDB";
-const COLLECTION_NAME = process.env.COLLECTION_NAME || "students";
-
-const STUDENT_VALIDATOR = {
-  $jsonSchema: {
-    bsonType: "object",
-    required: ["name", "rollNo"],
-    properties: {
-      name: { bsonType: "string", description: "must be a string and is required" },
-      rollNo: { bsonType: "int", description: "must be an integer and is required" },
-      age: { bsonType: "int", minimum: 1, description: "must be a positive integer if set" },
-      branch: { bsonType: "string", description: "must be a string if set" },
-      email: { bsonType: "string", description: "must be a string if set" }
-    }
-  }
-};
+import { resolveDbConfig, STUDENT_VALIDATOR } from "./config.js";
 
 async function createStudentDatabase() {
-  const client = new MongoClient(MONGO_URI, {
+  const { uri, dbName, collectionName } = resolveDbConfig();
+  const client = new MongoClient(uri, {
     serverSelectionTimeoutMS: 5000
   });
 
@@ -27,29 +11,29 @@ async function createStudentDatabase() {
     await client.connect();
     console.log("Connected to MongoDB successfully.");
 
-    const database = client.db(DB_NAME);
+    const database = client.db(dbName);
     const existingCollections = await database
-      .listCollections({ name: COLLECTION_NAME }, { nameOnly: true })
+      .listCollections({ name: collectionName }, { nameOnly: true })
       .toArray();
 
     if (existingCollections.length === 0) {
-      await database.createCollection(COLLECTION_NAME, {
+      await database.createCollection(collectionName, {
         validator: STUDENT_VALIDATOR,
         validationLevel: "moderate"
       });
-      console.log(`Collection "${COLLECTION_NAME}" created with $jsonSchema validator.`);
+      console.log(`Collection "${collectionName}" created with $jsonSchema validator.`);
     } else {
-      console.log(`Collection "${COLLECTION_NAME}" already exists.`);
+      console.log(`Collection "${collectionName}" already exists.`);
     }
 
-    const students = database.collection(COLLECTION_NAME);
+    const students = database.collection(collectionName);
     await students.createIndex(
       { rollNo: 1 },
       { name: "idx_students_rollNo_unique", unique: true, sparse: true }
     );
     console.log('Ensured sparse unique index "idx_students_rollNo_unique" on rollNo.');
 
-    console.log(`Database: ${DB_NAME}`);
+    console.log(`Database: ${dbName}`);
     const collections = await database.listCollections().toArray();
     console.log("Collections:", collections.map(item => item.name));
   } catch (error) {
