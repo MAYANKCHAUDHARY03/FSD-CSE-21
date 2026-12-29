@@ -28,5 +28,15 @@ export function resolveDbConfig(env = process.env) {
     throw new Error(`Invalid COLLECTION_NAME: "${collectionName}"`);
   }
 
-  return { uri, dbName, collectionName };
+  const timeoutRaw = env.MONGO_TIMEOUT_MS;
+  let serverSelectionTimeoutMS = 5000;
+  if (timeoutRaw !== undefined && String(timeoutRaw).trim() !== "") {
+    const parsed = Number(timeoutRaw);
+    if (!Number.isInteger(parsed) || parsed < 1000 || parsed > 60000) {
+      throw new Error("MONGO_TIMEOUT_MS must be an integer between 1000 and 60000");
+    }
+    serverSelectionTimeoutMS = parsed;
+  }
+
+  return { uri, dbName, collectionName, serverSelectionTimeoutMS };
 }
