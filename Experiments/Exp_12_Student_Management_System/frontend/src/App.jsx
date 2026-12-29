@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { validateStudentForm } from "./utils/validateForm";
 import "./App.css";
 
 const EMPTY_FORM = {
@@ -87,8 +88,16 @@ export default function App() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setSubmitting(true);
     setStatus(null);
+
+    const validationErrors = validateStudentForm(form);
+    const messages = Object.values(validationErrors);
+    if (messages.length > 0) {
+      setStatus({ type: "error", text: messages[0] });
+      return;
+    }
+
+    setSubmitting(true);
 
     const payload = {
       name: form.name.trim(),
