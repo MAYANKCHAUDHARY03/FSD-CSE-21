@@ -4,7 +4,8 @@
   "description": "Experiment 9: REST API using Express and MongoDB for students",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "keywords": ["express", "mongodb", "mongoose", "rest-api"],
   "author": "",
