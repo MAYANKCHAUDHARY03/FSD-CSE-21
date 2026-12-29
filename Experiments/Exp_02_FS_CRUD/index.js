@@ -52,6 +52,9 @@ async function readFile(filePath, { baseDir = DATA_DIR, silent = false } = {}) {
     if (err.code === "ENOENT") {
       throw new Error(`File not found: ${path.basename(safePath)}`);
     }
+    if (err.code === "EISDIR") {
+      throw new Error(`Cannot read directory as file: ${path.basename(safePath)}`);
+    }
     throw err;
   }
 }
