@@ -1,6 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { pickStudentFields, validateStudentPayload } = require("../validators");
+const {
+  pickStudentFields,
+  normalizeStudentFields,
+  validateStudentPayload,
+  formatValidationError
+} = require("../validators");
 
 test("pickStudentFields strips unknown fields to prevent mass assignment", () => {
   const sanitized = pickStudentFields({
@@ -31,4 +36,24 @@ test("validateStudentPayload validates full and partial payloads", () => {
     email: "not-an-email"
   });
   assert.equal(errors.length, 5);
+  assert.deepEqual(formatValidationError(errors), {
+    success: false,
+    message: "Validation failed",
+    errors
+  });
+});
+
+test("normalizeStudentFields trims name and normalizes branch and email casing", () => {
+  assert.deepEqual(
+    normalizeStudentFields({
+      name: "  Riya  ",
+      branch: "  cse ",
+      email: "  Riya@Example.COM "
+    }),
+    {
+      name: "Riya",
+      branch: "CSE",
+      email: "riya@example.com"
+    }
+  );
 });
