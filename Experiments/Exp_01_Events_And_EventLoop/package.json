@@ -7,7 +7,8 @@
     "start": "node index.js",
     "part1": "node 1_custom_event_emitter.js",
     "part2": "node 2_dom_like_events.js",
-    "part3": "node 3_event_loop_visualization.js"
+    "part3": "node 3_event_loop_visualization.js",
+    "test": "node --test"
   },
   "keywords": ["nodejs", "events", "event-loop"],
   "author": "",
