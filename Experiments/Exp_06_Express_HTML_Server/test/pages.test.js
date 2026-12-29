@@ -3,7 +3,12 @@ const assert = require("node:assert/strict");
 const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
-const { resolvePagePath, createPageLoader } = require("../pageLoader");
+const {
+  resolvePagePath,
+  computeEtag,
+  listAvailablePages,
+  createPageLoader
+} = require("../pageLoader");
 
 test("resolvePagePath prevents directory traversal", () => {
   assert.throws(() => resolvePagePath("../server.js"), /Invalid page path/);
@@ -36,4 +41,15 @@ test("createPageLoader caches content when useCache is enabled", async (t) => {
 
   loader.clearCache();
   assert.equal(await loader.readHtmlPage("page.html"), "<p>v2</p>");
+});
+
+test("listAvailablePages returns sorted html files and computeEtag is deterministic", async () => {
+  const pages = await listAvailablePages();
+  assert.deepEqual(pages, ["about.html", "contact.html", "index.html"]);
+  const tag1 = computeEtag("<h1>Hello</h1>");
+  const tag2 = computeEtag("<h1>Hello</h1>");
+  const tag3 = computeEtag("<h1>World</h1>");
+  assert.equal(tag1, tag2);
+  assert.notEqual(tag1, tag3);
+  assert.match(tag1, /^"[0-9a-f]{16}"$/);
 });
