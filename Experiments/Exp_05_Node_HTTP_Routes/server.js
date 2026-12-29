@@ -104,6 +104,18 @@ function createServer(seedItems = INITIAL_ITEMS) {
       return sendJson(res, 200, { success: true, count: result.length, data: result });
     }
 
+      if (method === "GET" && pathname === "/items/stats") {
+        const completed = items.filter((item) => item.completed).length;
+        return sendJson(res, 200, {
+          success: true,
+          data: {
+            total: items.length,
+            completed,
+            pending: items.length - completed
+          }
+        });
+      }
+
     if (pathname.startsWith("/items/") && !/^\/items\/\d+$/.test(pathname)) {
       return sendJson(res, 400, {
         success: false,
