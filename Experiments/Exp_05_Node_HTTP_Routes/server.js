@@ -1,26 +1,37 @@
 const http = require("http");
 
-let nextId = 3;
-const items = [
+const INITIAL_ITEMS = [
   { id: 1, title: "Node.js HTTP Module", completed: true },
   { id: 2, title: "REST Routing without Express", completed: false }
 ];
 
+const MAX_BODY_BYTES = 1e6;
+
 function sendJson(res, statusCode, payload) {
-  res.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "X-Content-Type-Options": "nosniff"
+  });
   res.end(JSON.stringify(payload));
 }
 
 function readRequestBody(req) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let exceeded = false;
     req.on("data", (chunk) => {
+      if (exceeded) return;
       body += chunk;
-      if (body.length > 1e6) {
-        reject(new Error("Payload too large"));
+      if (Buffer.byteLength(body, "utf8") > MAX_BODY_BYTES) {
+        exceeded = true;
+        const err = new Error("Payload too large");
+        err.statusCode = 413;
+        reject(err);
+        req.destroy();
       }
     });
     req.on("end", () => {
+      if (exceeded) return;
       if (!body.trim()) {
         resolve({});
         return;
@@ -28,20 +39,36 @@ function readRequestBody(req) {
       try {
         resolve(JSON.parse(body));
       } catch {
-        reject(new Error("Invalid JSON body"));
+        const err = new Error("Invalid JSON body");
+        err.statusCode = 400;
+        reject(err);
       }
     });
-    req.on("error", reject);
+    req.on("error", (err) => {
+      if (!exceeded) reject(err);
+    });
   });
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-  const pathname = url.pathname;
-  const method = req.method;
+function createServer(seedItems = INITIAL_ITEMS) {
+  const items = seedItems.map((item) => ({ ...item }));
+  let nextId = items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
 
-  try {
-    if (method === "GET" && pathname === "/") {
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    const pathname = url.pathname;
+    const method = req.method;
+
+    try {
+      if (method === "GET" && pathname === "/health") {
+        return sendJson(res, 200, {
+          status: "ok",
+          itemCount: items.length,
+          timestamp: new Date().toISOString()
+        });
+      }
+
+      if (method === "GET" && pathname === "/") {
       return sendJson(res, 200, {
         message: "Experiment 5: Node.js HTTP Routes (GET, POST, PUT, PATCH, DELETE)",
         endpoints: [
@@ -171,10 +198,13 @@ const server = http.createServer(async (req, res) => {
       message: `Route ${method} ${pathname} not found`
     });
   } catch (err) {
-    const status = err.message === "Invalid JSON body" ? 400 : 500;
+    const status = err.statusCode || 500;
     return sendJson(res, status, { success: false, message: err.message });
   }
-});
+  });
+}
+
+const server = createServer();
 
 const PORT = Number(process.env.PORT) || 3005;
 
@@ -185,3 +215,4 @@ if (require.main === module) {
 }
 
 module.exports = server;
+module.exports.createServer = createServer;
