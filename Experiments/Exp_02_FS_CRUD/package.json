@@ -4,7 +4,8 @@
   "description": "Experiment 2: CRUD operations on files using Node.js fs module",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test"
   },
   "keywords": ["nodejs", "fs", "crud"],
   "author": "",
