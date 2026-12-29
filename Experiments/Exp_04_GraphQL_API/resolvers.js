@@ -37,6 +37,21 @@ function createResolvers(seedStudents = INITIAL_STUDENTS) {
       const target = branch.trim().toLowerCase();
       return studentStore.filter((s) => s.branch.toLowerCase() === target);
     },
+    studentsBySemester: ({ semester }) => {
+      if (typeof semester !== "number" || !Number.isInteger(semester) || semester < 1 || semester > 8) {
+        throw new Error("Query parameter 'semester' must be an integer between 1 and 8");
+      }
+      return studentStore.filter((s) => s.semester === semester);
+    },
+    branchStats: () => {
+      const counts = new Map();
+      for (const s of studentStore) {
+        counts.set(s.branch, (counts.get(s.branch) || 0) + 1);
+      }
+      return Array.from(counts.entries())
+        .map(([branch, count]) => ({ branch, count }))
+        .sort((a, b) => a.branch.localeCompare(b.branch));
+    },
     studentCount: () => studentStore.length,
     student: ({ id }) => studentStore.find((s) => s.id === String(id)) || null,
     addStudent: ({ name, branch, semester }) => {
