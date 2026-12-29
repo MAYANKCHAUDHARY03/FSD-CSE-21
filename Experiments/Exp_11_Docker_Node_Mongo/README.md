@@ -14,5 +14,21 @@
 
 3. Or run both Node.js and MongoDB together with Docker Compose:
    ```bash
+   cp .env.example .env
    docker compose up --build
    ```
+
+## Container Hardening & API Endpoints
+
+- `Dockerfile` uses `npm ci --omit=dev`, runs as the non-root `node` user, and defines a `HEALTHCHECK` against `/health`.
+- `docker-compose.yml` configures a MongoDB `healthcheck`, `depends_on: mongo (service_healthy)`, and `restart: unless-stopped`.
+- Endpoints:
+  - `GET /health` (`200` connected, `503` degraded/disconnected)
+  - `GET /students`
+  - `POST /students`
+  - `DELETE /students/:id`
+
+## Verification Notes
+
+- `server.js` syntax was verified with `node --check`.
+- Docker builds and container runtime were **not** executed in this environment because `docker` is not installed locally.
