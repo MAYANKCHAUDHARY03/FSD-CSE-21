@@ -36,6 +36,7 @@ Copy `.env.example` to `.env` (or export variables directly):
 - `MONGO_URI` (default: `mongodb://127.0.0.1:27017`)
 - `DB_NAME` (default: `studentDB`)
 - `COLLECTION_NAME` (default: `students`)
+- `MONGO_TIMEOUT_MS` (default: `5000`, valid range `1000`–`60000`)
 
 ## Verification Notes
 
