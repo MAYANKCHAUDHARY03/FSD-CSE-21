@@ -41,7 +41,7 @@ npm start
 | Method | Endpoint        | Description                                               |
 | ------ | --------------- | --------------------------------------------------------- |
 | GET    | `/health`       | Health check                                              |
-| GET    | `/students`     | Get students (supports `?branch=CSE&page=1&limit=20`)     |
+| GET    | `/students`     | Get students (`?branch=CSE&page=1&limit=20&sortBy=rollNo&sortOrder=asc`) |
 | GET    | `/students/:id` | Get a single student by ID                                |
 | POST   | `/students`     | Create a new student (`409` on duplicate rollNo or email) |
 | PUT    | `/students/:id` | Update allowed student fields by ID                       |
@@ -49,7 +49,7 @@ npm start
 
 ## Error Handling & Safety
 
-- Request bodies are filtered through `pickAllowedFields()` in `src/utils/queryHelpers.js`.
+- Request bodies are filtered through `pickAllowedFields()` and sort fields are allowlisted via `buildSortOption()` (`name`, `rollNo`, `age`, `branch`, `createdAt`) in `src/utils/queryHelpers.js`.
 - Centralized middleware in `src/app.js` maps `ValidationError` and `CastError` to `400`, duplicate key (`11000`) to `409`, and hides internal error messages when `NODE_ENV=production`.
 - Graceful shutdown closes the HTTP server and calls `disconnectDB()` on `SIGINT`/`SIGTERM`.
 
