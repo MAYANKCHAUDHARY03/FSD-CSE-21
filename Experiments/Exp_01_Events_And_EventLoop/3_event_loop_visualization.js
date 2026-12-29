@@ -1,4 +1,5 @@
 const fs = require("fs");
+const { performance } = require("perf_hooks");
 
 /**
  * Demonstrates Node.js Event Loop phase ordering:
@@ -7,51 +8,104 @@ const fs = require("fs");
  * 3. Promise microtask queue
  * 4. Timers phase (setTimeout) vs Check phase (setImmediate)
  */
-function runEventLoopVisualization() {
-  return new Promise((resolve) => {
-    console.log("=== Part 3: Event Loop Visualization ===");
-    console.log("1. [Sync] Script start");
+function runEventLoopVisualization({ silent = false } = {}) {
+  return new Promise((resolve, reject) => {
+    const start = performance.now();
+    const trace = [];
+    let mainTimersDone = false;
+    let mainImmediateDone = false;
+    let ioTimerDone = false;
+
+    const record = (phase, label) => {
+      const entry = {
+        step: trace.length + 1,
+        phase,
+        label,
+        elapsedMs: Number((performance.now() - start).toFixed(3))
+      };
+      trace.push(entry);
+      if (!silent) {
+        console.log(`${entry.step}. [${phase}] ${label} (+${entry.elapsedMs}ms)`);
+      }
+    };
+
+    const finishIfReady = () => {
+      if (mainTimersDone && mainImmediateDone && ioTimerDone) {
+        const indexOf = (label) => trace.findIndex((e) => e.label === label);
+        const checks = {
+          syncBeforeNextTick:
+            indexOf("Script end (call stack cleared)") <
+            indexOf("process.nextTick() executed before Promises and I/O"),
+          nextTickBeforePromise:
+            indexOf("process.nextTick() executed before Promises and I/O") <
+            indexOf("Promise.then() resolved"),
+          ioNextTickBeforeCheck:
+            indexOf("process.nextTick() runs immediately after I/O callback") <
+            indexOf("setImmediate() runs before setTimeout inside I/O"),
+          ioCheckBeforeTimer:
+            indexOf("setImmediate() runs before setTimeout inside I/O") <
+            indexOf("setTimeout(..., 0) runs after setImmediate")
+        };
+        resolve({ trace, checks });
+      }
+    };
+
+    if (!silent) {
+      console.log("=== Part 3: Event Loop Visualization ===");
+    }
+    record("Sync", "Script start");
 
     setTimeout(() => {
-      console.log("5. [Timers] setTimeout(..., 0) in main module");
+      record("Timers", "setTimeout(..., 0) in main module");
+      mainTimersDone = true;
+      finishIfReady();
     }, 0);
 
     setImmediate(() => {
-      console.log("6. [Check] setImmediate() in main module");
+      record("Check", "setImmediate() in main module");
+      mainImmediateDone = true;
+      finishIfReady();
     });
 
     Promise.resolve().then(() => {
-      console.log("4. [Microtask] Promise.then() resolved");
+      record("Microtask", "Promise.then() resolved");
     });
 
     process.nextTick(() => {
-      console.log("3. [nextTick] process.nextTick() executed before Promises and I/O");
+      record("nextTick", "process.nextTick() executed before Promises and I/O");
     });
 
     // Inside an I/O callback, Check phase (setImmediate) always runs before Timers (setTimeout 0)
-    fs.readFile(__filename, () => {
-      console.log("7. [Poll / I/O] fs.readFile callback entered");
+    fs.readFile(__filename, (err) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      record("Poll / I/O", "fs.readFile callback entered");
 
       setTimeout(() => {
-        console.log("10. [Timers inside I/O] setTimeout(..., 0) runs after setImmediate");
-        resolve();
+        record("Timers inside I/O", "setTimeout(..., 0) runs after setImmediate");
+        ioTimerDone = true;
+        finishIfReady();
       }, 0);
 
       setImmediate(() => {
-        console.log("9. [Check inside I/O] setImmediate() runs before setTimeout inside I/O");
+        record("Check inside I/O", "setImmediate() runs before setTimeout inside I/O");
       });
 
       process.nextTick(() => {
-        console.log("8. [nextTick inside I/O] process.nextTick() runs immediately after I/O callback");
+        record("nextTick inside I/O", "process.nextTick() runs immediately after I/O callback");
       });
     });
 
-    console.log("2. [Sync] Script end (call stack cleared)");
+    record("Sync", "Script end (call stack cleared)");
   });
 }
 
 if (require.main === module) {
-  runEventLoopVisualization();
+  runEventLoopVisualization().then(({ checks }) => {
+    console.log("[checks]", checks);
+  });
 }
 
 module.exports = { runEventLoopVisualization };
