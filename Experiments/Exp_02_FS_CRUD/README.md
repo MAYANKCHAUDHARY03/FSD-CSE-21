@@ -6,7 +6,8 @@ Demonstrates asynchronous file system CRUD operations using Node.js `fs/promises
 
 - `resolveSafePath(targetPath, baseDir)` — Prevents relative traversal outside `baseDir`.
 - `createFile`, `readFile`, `appendToFile`, `replaceFileContent`, `deleteFile` — Core CRUD operations with string validation and clean `ENOENT` handling.
-- `getFileInfo`, `listFiles`, `copyFile` — Metadata, sorted directory listing, and safe copying.
+- `getFileInfo`, `listFiles`, `copyFile`, `exists`, `renameFile` — Metadata, sorted directory listing, existence checks, safe renaming, and copying.
+- `readFile` also rejects directory targets with a clear `Cannot read directory as file` message instead of surfacing a raw `EISDIR` error.
 - `writeJsonFile`, `readJsonFile` — JSON serialization/deserialization helpers with parse error context.
 
 ## Run & Test
