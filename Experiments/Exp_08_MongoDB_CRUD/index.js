@@ -1,5 +1,10 @@
 import { MongoClient } from "mongodb";
-import { EXPERIMENT_SOURCE, INITIAL_STUDENTS } from "./data.js";
+import {
+  EXPERIMENT_SOURCE,
+  INITIAL_STUDENTS,
+  buildUpdatePayload,
+  summarizeByBranch
+} from "./data.js";
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017";
 const DB_NAME = process.env.DB_NAME || "studentDB";
@@ -35,7 +40,7 @@ async function runExperiment8() {
     // 3. Update a student's age using $set
     const updateResult = await students.updateOne(
       { rollNo: 201, source: EXPERIMENT_SOURCE },
-      { $set: { age: 21 } }
+      buildUpdatePayload({ age: 21 })
     );
     console.log(
       `\n3. Updated Zaid Khan's age to 21 using $set (matched: ${updateResult.matchedCount}, modified: ${updateResult.modifiedCount}).`
@@ -75,6 +80,8 @@ async function runExperiment8() {
       .toArray();
     console.log("\nFinal studentDB.students records (Exp 8):");
     console.table(remaining.map(({ rollNo, name, age, branch }) => ({ rollNo, name, age, branch })));
+    console.log("\nLocal helper cross-check:");
+    console.table(summarizeByBranch(remaining));
   } catch (error) {
     console.error("Experiment 8 error:", error.message);
     process.exitCode = 1;
