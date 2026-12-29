@@ -1,5 +1,6 @@
 const express = require("express");
 const mongoose = require("mongoose");
+const { pickStudentFields, validateStudentPayload } = require("./validators");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3009;
@@ -10,10 +11,10 @@ app.use(express.json());
 const studentSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
-    rollNo: { type: Number, required: true },
-    age: { type: Number, required: true, min: 1 },
-    branch: { type: String, required: true, trim: true },
-    email: { type: String, required: true, trim: true }
+    rollNo: { type: Number, required: true, unique: true },
+    age: { type: Number, required: true, min: 1, max: 120 },
+    branch: { type: String, required: true, trim: true, uppercase: true },
+    email: { type: String, required: true, trim: true, lowercase: true, unique: true }
   },
   { timestamps: true }
 );
@@ -24,31 +25,74 @@ app.get("/", (req, res) => {
   res.json({
     message: "Experiment 9: Express + MongoDB Student REST API",
     endpoints: [
+      "GET /health",
       "POST /students",
-      "GET /students",
+      "GET /students?branch=CSE",
+      "GET /students/:id",
       "PUT /students/:id",
       "DELETE /students/:id"
     ]
   });
 });
 
+app.get("/health", (req, res) => {
+  const readyState = mongoose.connection.readyState;
+  res.status(readyState === 1 ? 200 : 503).json({
+    status: readyState === 1 ? "ok" : "disconnected",
+    dbState: readyState,
+    timestamp: new Date().toISOString()
+  });
+});
+
 // POST /students - Add a new student
 app.post("/students", async (req, res) => {
   try {
-    const student = await Student.create(req.body);
-    res.status(201).json({ success: true, data: student });
+    const payload = pickStudentFields(req.body);
+    const errors = validateStudentPayload(payload);
+    if (errors.length > 0) {
+      return res.status(400).json({ success: false, message: "Validation failed", errors });
+    }
+    const student = await Student.create(payload);
+    return res.status(201).json({ success: true, data: student });
   } catch (error) {
-    res.status(400).json({ success: false, message: error.message });
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Student with this rollNo or email already exists"
+      });
+    }
+    return res.status(400).json({ success: false, message: error.message });
   }
 });
 
-// GET /students - Retrieve all students
+// GET /students - Retrieve all students (supports optional ?branch=)
 app.get("/students", async (req, res) => {
   try {
-    const students = await Student.find().sort({ createdAt: -1 });
-    res.status(200).json({ success: true, count: students.length, data: students });
+    const filter = {};
+    if (typeof req.query.branch === "string" && req.query.branch.trim()) {
+      filter.branch = req.query.branch.trim().toUpperCase();
+    }
+    const students = await Student.find(filter).sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, count: students.length, data: students });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// GET /students/:id - Retrieve a single student
+app.get("/students/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid student ID" });
+    }
+    const student = await Student.findById(id);
+    if (!student) {
+      return res.status(404).json({ success: false, message: "Student not found" });
+    }
+    return res.status(200).json({ success: true, data: student });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
   }
 });
 
@@ -60,7 +104,19 @@ app.put("/students/:id", async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid student ID" });
     }
 
-    const updated = await Student.findByIdAndUpdate(id, req.body, {
+    const payload = pickStudentFields(req.body);
+    if (Object.keys(payload).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide at least one updatable student field"
+      });
+    }
+    const errors = validateStudentPayload(payload, { partial: true });
+    if (errors.length > 0) {
+      return res.status(400).json({ success: false, message: "Validation failed", errors });
+    }
+
+    const updated = await Student.findByIdAndUpdate(id, payload, {
       returnDocument: "after",
       runValidators: true
     });
@@ -71,6 +127,12 @@ app.put("/students/:id", async (req, res) => {
 
     return res.status(200).json({ success: true, data: updated });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Student with this rollNo or email already exists"
+      });
+    }
     return res.status(400).json({ success: false, message: error.message });
   }
 });
