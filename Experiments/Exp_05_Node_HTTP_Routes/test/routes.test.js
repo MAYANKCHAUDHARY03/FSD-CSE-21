@@ -74,4 +74,14 @@ test("Full REST CRUD lifecycle, filtering, PATCH, and validation", async (t) => 
     body: "{invalid json"
   });
   assert.equal(invalidJson.status, 400);
+
+  const statsRes = await (await fetch(`${baseUrl}/items/stats`)).json();
+  assert.deepEqual(statsRes.data, { total: 2, completed: 1, pending: 1 });
+
+  const emptyPatch = await fetch(`${baseUrl}/items/1`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({})
+  });
+  assert.equal(emptyPatch.status, 400);
 });
