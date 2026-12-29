@@ -47,8 +47,32 @@ function validateStudentPayload(payload, { partial = false } = {}) {
   return errors;
 }
 
+function normalizeStudentFields(payload = {}) {
+  const normalized = { ...payload };
+  if (typeof normalized.name === "string") {
+    normalized.name = normalized.name.trim();
+  }
+  if (typeof normalized.branch === "string") {
+    normalized.branch = normalized.branch.trim().toUpperCase();
+  }
+  if (typeof normalized.email === "string") {
+    normalized.email = normalized.email.trim().toLowerCase();
+  }
+  return normalized;
+}
+
+function formatValidationError(errors) {
+  return {
+    success: false,
+    message: "Validation failed",
+    errors
+  };
+}
+
 module.exports = {
   ALLOWED_STUDENT_FIELDS,
   pickStudentFields,
-  validateStudentPayload
+  normalizeStudentFields,
+  validateStudentPayload,
+  formatValidationError
 };
