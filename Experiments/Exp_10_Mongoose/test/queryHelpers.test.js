@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const {
   pickAllowedFields,
   parsePagination,
-  buildStudentFilter
+  buildStudentFilter,
+  buildSortOption
 } = require("../src/utils/queryHelpers");
 
 test("pickAllowedFields retains only allowed schema fields", () => {
@@ -26,4 +27,10 @@ test("parsePagination applies defaults, bounds, and skip calculation", () => {
 test("buildStudentFilter normalizes branch filter", () => {
   assert.deepEqual(buildStudentFilter({}), {});
   assert.deepEqual(buildStudentFilter({ branch: "  it " }), { branch: "IT" });
+});
+
+test("buildSortOption allowlists sort fields and defaults safely", () => {
+  assert.deepEqual(buildSortOption({}), { createdAt: -1 });
+  assert.deepEqual(buildSortOption({ sortBy: "rollNo", sortOrder: "asc" }), { rollNo: 1 });
+  assert.deepEqual(buildSortOption({ sortBy: "$where", sortOrder: "asc" }), { createdAt: 1 });
 });
