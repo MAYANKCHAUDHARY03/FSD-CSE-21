@@ -47,4 +47,24 @@ test("GET /, /hello, /json, /health, HEAD, 404, and 405 behave correctly", async
   const methodRes = await fetch(`${baseUrl}/`, { method: "POST" });
   assert.equal(methodRes.status, 405);
   assert.equal(methodRes.headers.get("allow"), "GET, HEAD");
+
+  const statusRes = await fetch(`${baseUrl}/status`);
+  assert.equal(statusRes.status, 200);
+  const statusBody = await statusRes.json();
+  assert.equal(statusBody.status, "ok");
+  assert.equal(statusBody.requestsServed, 8);
+  assert.equal(statusBody.nodeVersion, process.version);
+
+  const malformedStatus = await new Promise((resolve, reject) => {
+    const req = require("http").request(
+      { host: "127.0.0.1", port: server.address().port, path: "/bad", headers: { host: "invalid host:abc" } },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      }
+    );
+    req.on("error", reject);
+    req.end();
+  });
+  assert.equal(malformedStatus, 400);
 });
