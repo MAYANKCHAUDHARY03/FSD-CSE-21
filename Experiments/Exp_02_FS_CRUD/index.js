@@ -114,6 +114,24 @@ async function copyFile(sourcePath, destinationPath, { baseDir = DATA_DIR } = {}
   return safeDest;
 }
 
+async function exists(filePath, { baseDir = DATA_DIR } = {}) {
+  const safePath = resolveSafePath(filePath, baseDir);
+  try {
+    await fs.access(safePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function renameFile(sourcePath, destinationPath, { baseDir = DATA_DIR } = {}) {
+  const safeSource = resolveSafePath(sourcePath, baseDir);
+  const safeDest = resolveSafePath(destinationPath, baseDir);
+  await ensureDir(path.dirname(safeDest));
+  await fs.rename(safeSource, safeDest);
+  return safeDest;
+}
+
 // JSON HELPERS
 async function writeJsonFile(filePath, data, { baseDir = DATA_DIR, silent = true } = {}) {
   const serialized = `${JSON.stringify(data, null, 2)}\n`;
@@ -177,6 +195,8 @@ module.exports = {
   getFileInfo,
   listFiles,
   copyFile,
+  exists,
+  renameFile,
   writeJsonFile,
   readJsonFile
 };
