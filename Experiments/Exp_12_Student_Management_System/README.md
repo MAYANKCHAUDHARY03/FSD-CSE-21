@@ -40,3 +40,21 @@ docker compose up --build
 2. In Render, choose **New + -> Blueprint** (or **Web Service** with **Runtime: Docker**).
 3. Set the `MONGO_URI` environment variable to your MongoDB Atlas connection string.
 4. Render builds `./Dockerfile`, runs health checks at `/api/health`, and deploys the app.
+
+## Backend API & Hardening
+
+- Endpoints:
+  - `GET /api/health` (`200` connected, `503` degraded/disconnected)
+  - `GET /api/students?search=<term>&branch=<BRANCH>`
+  - `GET /api/students/:id`
+  - `POST /api/students`
+  - `PUT /api/students/:id`
+  - `DELETE /api/students/:id`
+- `backend/utils/query.js` escapes regex metacharacters (`escapeRegex`) to prevent regex injection/errors on `?search=` and allowlists write fields (`pickSmsStudentFields`).
+- `Dockerfile` uses `npm ci`, runs as the non-root `node` user, and includes a `HEALTHCHECK`; `docker-compose.yml` waits for a healthy MongoDB container before starting `sms-app`.
+
+## Verification Notes
+
+- `cd backend && npm test` ran directly on Node.js v24.14.1 and passed (`3/3`), verifying regex escaping, allowlisting, and filter construction.
+- Syntax checked with `node --check` on `backend/models/Student.js`, `backend/utils/query.js`, and `backend/server.js`.
+- Live MongoDB, React Vite build, and Docker runtime were **not** executed in this environment because `mongod`, `docker`, and `node_modules` are not present locally.
