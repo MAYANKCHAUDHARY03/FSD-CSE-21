@@ -27,9 +27,19 @@ function buildStudentFilter(query = {}) {
   return filter;
 }
 
+const ALLOWED_SORT_FIELDS = ["name", "rollNo", "age", "branch", "createdAt"];
+
+function buildSortOption(query = {}) {
+  const field = ALLOWED_SORT_FIELDS.includes(query.sortBy) ? query.sortBy : "createdAt";
+  const direction = String(query.sortOrder || "desc").toLowerCase() === "asc" ? 1 : -1;
+  return { [field]: direction };
+}
+
 module.exports = {
   ALLOWED_FIELDS,
+  ALLOWED_SORT_FIELDS,
   pickAllowedFields,
   parsePagination,
-  buildStudentFilter
+  buildStudentFilter,
+  buildSortOption
 };
