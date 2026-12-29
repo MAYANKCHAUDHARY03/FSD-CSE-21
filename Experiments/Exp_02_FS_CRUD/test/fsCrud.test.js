@@ -61,9 +61,9 @@ test("JSON helpers round-trip and reject invalid JSON", async (t) => {
   await assert.rejects(() => readJsonFile("broken.json", { baseDir: tmpDir }), /Invalid JSON/);
 });
 
-test("Path safety and input validation reject unsafe inputs", () => {
+test("Path safety and input validation reject unsafe inputs", async () => {
   const base = path.join(os.tmpdir(), "exp02-safe");
   assert.throws(() => resolveSafePath("../outside.txt", base), /Path traversal denied/);
   assert.throws(() => resolveSafePath("", base), TypeError);
-  assert.rejects(() => createFile("bad.txt", 12345, { baseDir: base, silent: true }), TypeError);
+  await assert.rejects(() => createFile("bad.txt", 12345, { baseDir: base, silent: true }), TypeError);
 });
