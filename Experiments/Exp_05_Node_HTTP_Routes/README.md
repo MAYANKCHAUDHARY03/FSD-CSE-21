@@ -9,6 +9,7 @@ Framework-free REST API built with Node.js' core `http` module (`PORT` defaults 
 | `GET` | `/` | Lists available API endpoints. |
 | `GET` | `/health` | Returns server status and item count. |
 | `GET` | `/items` | Lists items; supports `?completed=true\|false` and `?search=<term>`. |
+| `GET` | `/items/stats` | Returns `{ total, completed, pending }` counts. |
 | `GET` | `/items/:id` | Fetches a single item by positive integer ID. |
 | `POST` | `/items` | Creates a new item (`title` required). |
 | `PUT` | `/items/:id` | Replaces item fields (`title` required, `completed` boolean). |
@@ -17,7 +18,7 @@ Framework-free REST API built with Node.js' core `http` module (`PORT` defaults 
 
 ## Error Handling
 
-- `400 Bad Request` — Invalid JSON body, non-integer item ID, invalid query filter, or missing/invalid field types.
+- `400 Bad Request` — Invalid JSON body, non-integer item ID, invalid query filter, empty `PUT`/`PATCH` payload, or invalid field types.
 - `404 Not Found` — Unknown route or missing item ID.
 - `413 Payload Too Large` — Request body exceeds 1 MB (stream is destroyed immediately).
 
