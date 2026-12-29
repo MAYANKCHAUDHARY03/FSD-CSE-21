@@ -20,16 +20,17 @@ const studentSchema = new mongoose.Schema(
 const Student = mongoose.model("Student", studentSchema, "students");
 
 app.get("/health", (req, res) => {
-  res.status(200).json({
-    status: "ok",
-    mongoState: mongoose.connection.readyState === 1 ? "connected" : "disconnected"
+  const isConnected = mongoose.connection.readyState === 1;
+  res.status(isConnected ? 200 : 503).json({
+    status: isConnected ? "ok" : "degraded",
+    mongoState: isConnected ? "connected" : "disconnected"
   });
 });
 
 app.get("/students", async (req, res) => {
   try {
-    const students = await Student.find();
-    res.json({ success: true, data: students });
+    const students = await Student.find().sort({ createdAt: -1 });
+    res.json({ success: true, count: students.length, data: students });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -37,19 +38,47 @@ app.get("/students", async (req, res) => {
 
 app.post("/students", async (req, res) => {
   try {
-    const student = await Student.create(req.body);
+    const { name, rollNo, age, branch } = req.body || {};
+    const student = await Student.create({ name, rollNo, age, branch });
     res.status(201).json({ success: true, data: student });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
   }
 });
 
+app.delete("/students/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid student ID" });
+    }
+    const deleted = await Student.findByIdAndDelete(id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: "Student not found" });
+    }
+    return res.json({ success: true, message: "Student deleted", data: deleted });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 async function start() {
-  await mongoose.connect(MONGO_URI);
+  await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
   console.log("Connected to MongoDB:", MONGO_URI);
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`Dockerized Node+Mongo app running on port ${PORT}`);
   });
+
+  const shutdown = (signal) => {
+    console.log(`\nReceived ${signal}. Closing server and MongoDB connection...`);
+    server.close(async () => {
+      await mongoose.disconnect();
+      process.exit(0);
+    });
+  };
+
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
 
 if (require.main === module) {
