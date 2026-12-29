@@ -17,7 +17,8 @@ REST API for managing student records in MongoDB (`studentDB.students`, `PORT` d
 ## Security & Validation (`validators.js`)
 
 - `pickStudentFields()` restricts writes to `name`, `rollNo`, `age`, `branch`, and `email` (prevents mass assignment).
-- `validateStudentPayload()` checks positive integer `rollNo`, `age` in `1–120`, non-empty strings, and email format.
+- `normalizeStudentFields()` trims names and normalizes `branch` to uppercase and `email` to lowercase before validation.
+- `validateStudentPayload()` checks positive integer `rollNo`, `age` in `1–120`, non-empty strings, and email format; `formatValidationError()` returns a consistent `{ success: false, message, errors }` JSON shape.
 
 ## Run & Test
 
